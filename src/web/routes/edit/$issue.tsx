@@ -54,6 +54,7 @@ function RouteComponent() {
             <Tooltip content='Refresh Information'>
               <button
                 onClick={() =>
+                  // @ts-expect-error
                   fetchInformation({ issueName: issue?.issue.issueTitle })
                 }
                 className='p-2 border border-line rounded-xl bg-ground'

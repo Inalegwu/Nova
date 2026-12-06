@@ -7,6 +7,7 @@ import issueRouter from './issue';
 import libraryRouter from './library';
 import { pages } from './pages';
 import { windowRouter } from './window';
+import pkg from '../../../package.json';
 
 const rt = ManagedRuntime.make(ProgressChannel.Default);
 
@@ -18,6 +19,9 @@ const untilAborted = (signal?: AbortSignal) =>
   });
 
 export const appRouter = router({
+  version: publicProcedure.query(async () => {
+    return pkg.version;
+  }),
   window: windowRouter,
   issue: issueRouter,
   library: libraryRouter,

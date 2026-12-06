@@ -3,48 +3,48 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@media (prefers-reduced-motion:reduce);
+
 @font-face {
   font-family: Font;
-  src: url("../assets/fonts/SFPRODISPLAYMEDIUM.OTF");
+  src: url("../assets/fonts/AlloVariable.woff2");
+  font-weight:100 900;
+  font-style:normal;
+  font-display:block;
 }
 
 :root {
-  /* eggshell */
-  /* --ground: #f2ecdc; */
-  --ground: #efeeff;
+  --ground: #efefef; /* muted white */
   --ink: #000000;
+  --slate: #5c6877;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
 }
 
 .dark {
   --ground: #000000;
-  --ink: #eae3d0; /* cream */
+  --ink: #e2e2e2; /* muted white */
+  --slate: #7b8799;
 }
 
 :root,
 .dark {
-  --muted: color-mix(
-    in srgb,
-    var(--ink) 62%,
-    var(--ground)
-  ); /* secondary text */
-  --dim: color-mix(
-    in srgb,
-    var(--ink) 34%,
-    var(--ground)
-  ); /* non-text only: inactive fills, dashed borders */
-  --line: color-mix(in srgb, var(--ink) 12%, var(--ground)); /* hairlines */
-  --panel: color-mix(
-    in srgb,
-    var(--ink) 5%,
-    var(--ground)
-  ); /* source cards, previews */
+  --muted: var(--slate); /* secondary text */
+  --dim: color-mix(in srgb, var(--slate) 55%, var(--ground)); /* non-text only: inactive fills, dashed borders */
+  --line: color-mix(in srgb, var(--slate) 30%, var(--ground)); /* hairlines */
+  --panel: color-mix(in srgb, var(--slate) 8%, var(--ground)); /* source cards, previews */
 }
 
 @theme inline {
-  --font-display: Font;
+  --font-display: Font, ui-sans-serif, system-ui, sans-serif;
   --color-*: initial;
   --color-ground: var(--ground);
   --color-ink: var(--ink);
+  --color-slate: var(--slate);
   --color-muted: var(--muted);
   --color-dim: var(--dim);
   --color-line: var(--line);
@@ -53,19 +53,16 @@
 
 @theme {
   --font-sans: Font;
-  /* --radius-*: initial; */
   --radius-full: 9999px;
-  /* --shadow-*: initial; */
   --drop-shadow-*: initial;
-  /* type scale from the mockups */
   --text-label: 10px;
   --text-label--line-height: 1.4;
   --text-label--letter-spacing: 0.08em;
-  --text-ui: 11px;
+  --text-ui: 12px;
   --text-ui--line-height: 1.5;
   --text-body: 15px;
   --text-body--line-height: 1.5;
-  --text-readout: 28px; /* big numbers, timecodes */
+  --text-readout: 28px;
   --text-readout--line-height: 1.1;
   --text-readout--font-weight: 700;
   --spacing-rail: 56px;
@@ -89,7 +86,7 @@
   }
   button {
     cursor: pointer;
-    @apply flex items-center justify-center active:scale-[0.97] corner-squircle outline-none disabled:opacity-[0.7]
+    @apply flex items-center justify-center transition active:scale-[0.99] corner-squircle outline-none disabled:opacity-[0.7]
   }
   ::selection {
     background: var(--ink);
@@ -115,7 +112,7 @@
   color: var(--ground);
 }
 @utility popup {
-  @apply w-[min(20rem,calc(100vw-4rem))] origin-(--transform-origin) border border-line bg-panel rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.1)] outline-none transition-[transform,scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0;
+  @apply w-[min(20rem,calc(100vw-4rem))] origin-(--transform-origin) border border-line bg-panel rounded-lg shadow-[0_20px_40px_rgba(0,0,0,0.1)] outline-none transition-[transform,scale,opacity] data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0;
 }
 @utility tabTrigger {
   @apply bg-panel p-1.5;
@@ -136,4 +133,102 @@
   /* width: 0;
   background: none; */
   @apply w-0 bg-none;
+}
+
+
+/* VIEW TRANSITIONS */
+
+/* Forward navigation */
+::view-transition-old(root) {
+  animation: slide-out-left 350ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+::view-transition-new(root) {
+  animation: slide-in-right 350ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Back navigation */
+:root:active-view-transition-type(slide-back) {
+  &::view-transition-old(root) {
+    animation-name: slide-out-right;
+  }
+
+  &::view-transition-new(root) {
+    animation-name: slide-in-left;
+  }
+}
+
+/* Replace navigation */
+:root:active-view-transition-type(slide-fade) {
+  &::view-transition-old(root) {
+    animation: fade-out 200ms ease both;
+  }
+
+  &::view-transition-new(root) {
+    animation: fade-in 200ms ease both;
+  }
+}
+
+/* Forward animations */
+@keyframes slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes slide-out-left {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* Backward animations */
+@keyframes slide-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes slide-out-right {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Fade animations */
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 1ms !important;
+  }
+}
+
+.menu-item{
+  @apply w-full px-2 py-1.25 hover:bg-dim/10 flex items-center cursor-pointer justify-between outline-none;
+}
+
+.toast{
+  @apply bg-panel border rounded-xl;
 }

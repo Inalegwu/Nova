@@ -12,12 +12,12 @@ export const windowRouter = router({
   }),
   maximize: publicProcedure.mutation(({ ctx }) => {
     if (!ctx.window) return;
-    const isMaximized = ctx.window.isMaximized();
+    const isMaximized = ctx.window.isFullScreen();
 
     if (isMaximized) {
-      ctx.window.unmaximize();
+      ctx.window.setFullScreen(false);
     } else {
-      ctx.window.maximize();
+      ctx.window.setFullScreen(true);
     }
   }),
   fullscreen: publicProcedure.mutation(({ ctx }) => {

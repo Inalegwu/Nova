@@ -1,22 +1,53 @@
 import { useRouter } from '@tanstack/react-router';
-import * as A from 'effect/Array';
-import moment from 'moment';
+import type { CSSProperties } from 'react';
 
-const CARD_WIDTH = 240;
-const CARD_HEIGHT = 345;
-const STEP = 7;
-
-type CollectionProp = Partial<Collection> & {
-  issues: Array<Partial<Issue>>;
+type Props = {
+  card: Partial<Collection> & {
+    issues: Array<Partial<Issue>>;
+  };
 };
 
-export default function Collection(collection: CollectionProp) {
-  const nav = useRouter();
-  const images = A.drop(collection.issues.length - 3)(collection.issues);
+const CARD_SIZE = { width: 241.5, height: 390 };
 
-  const count = images.length;
-  const back = images.slice(0, -1);
-  const front = images[count - 1];
+const MIN_LAYERS = 2;
+const MAX_LAYERS = 3;
+const TILT = [0, 1.2, -1.6];
+
+// How much narrower, and how much darker, each sheet behind the front one is.
+const SHRINK = 0.06;
+const DIM = 0.1;
+
+// Whole class strings, so Tailwind's scanner can see them.
+const SHEET =
+  'absolute inset-0 origin-top overflow-hidden rounded-2xl border bg-panel corner-squircle transition duration-200 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none';
+const FRONT = 'group-hover:shadow-xl';
+// Only the top strip of a back sheet is ever visible. Clipping the rest stops
+// its rotated lower corners poking out past the front cover.
+const BACK = '[clip-path:inset(-24px_-24px_55%_-24px)]';
+
+// --dy is how far each sheet rises above the one in front, and --k scales that
+// (and the tilt) up on hover or keyboard focus. The back sheets rise into the
+// gap above the card (the row's mb-10), so the front cover lines up exactly
+// with a <Book> cover next to it.
+const ROOT =
+  'group flex flex-col items-start gap-1 mb-10 cursor-pointer [--dy:8px] [--k:1] hover:[--k:1.5] focus-visible:[--k:1.5] focus-visible:rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(color:--ink)';
+
+const sheetStyle = (d: number): CSSProperties => ({
+  transform: `translateY(calc(${d} * var(--dy) * var(--k) * -1)) rotate(calc(${TILT[d]}deg * var(--k))) scale(${1 - d * SHRINK})`,
+  filter: `brightness(${1 - d * DIM})`,
+});
+
+export default function FolderStack({ card }: Props) {
+  const nav = useRouter();
+  const covers = card.issues.map((issue) => issue.thumbnailUrl ?? '');
+  const layers = Math.min(MAX_LAYERS, Math.max(MIN_LAYERS, covers.length));
+  // Back to front, so the DOM order is also the paint order.
+  const depths = Array.from({ length: layers }, (_, i) => layers - 1 - i);
+
+  console.log({ covers });
+
+  const count =
+    card.issues.length === 1 ? '1 comic' : `${card.issues.length} comics`;
 
   return (
     <div
@@ -24,67 +55,42 @@ export default function Collection(collection: CollectionProp) {
         nav.navigate({
           to: '/$collectionId',
           params: {
-            // @ts-expect-error: it exists
-            collectionId: collection.id,
+            collectionId: card.id!,
           },
         })
       }
-      style={{
-        height: CARD_HEIGHT,
-      }}
-      className='cursor-pointer flex items-center justify-center p-2'
+      style={CARD_SIZE}
+      className={ROOT}
     >
-      <div
-        className='relative'
-        style={{
-          width: CARD_WIDTH,
-          height: CARD_HEIGHT + STEP * (count - 1),
-        }}
+      <span
+        aria-hidden='true'
+        className='relative w-full shrink-0 aspect-2/3 transition group-active:scale-[0.99] motion-reduce:transition-none'
       >
-        {/* back cards: only the top sliver is rendered, so nothing can peek out below */}
-        {back.map((record, i) => {
-          const depth = count - 1 - i;
-          const opacity = 1 - depth * 0.15;
-          const scale = 1 - depth * 0.04;
-          const width = CARD_WIDTH * scale;
-
-          return (
-            <div
-              key={record.id}
-              className='absolute border border-b-0 bg-ground/40 backdrop-blur-3xl rounded-2xl border-solid border-line'
-              style={{
-                top: STEP * i + 10,
-                left: (CARD_WIDTH - width) / 2,
-                width,
-                height: STEP + 20,
-                zIndex: i,
-                opacity,
-                borderColor: 'var(--line)',
-              }}
-            />
-          );
-        })}
-        <div
-          className={`absolute left-0 border border-solid bg-cover bg-center border-line bg-ink/20 dark:bg-panel/10 rounded-2xl overflow-hidden`}
-          style={{
-            top: STEP * count,
-            width: CARD_WIDTH,
-            height: CARD_HEIGHT,
-            zIndex: count,
-            backgroundImage: `url(${front?.thumbnailUrl})`,
-          }}
-        >
-          <div className='flex h-full flex-col justify-end px-3 py-2 bg-ink/55 dark:bg-ground/30'>
-            <div>
-              <h2 className='text-[11px] uppercase font-extrabold text-ground dark:text-ink mb-1'>
-                {collection.collectionName}
-              </h2>
-              <p className='text-xs font-medium text-dim'>
-                {moment(front?.dateCreated).fromNow()}
-              </p>
-              <div className='h-px mt-4 w-full bg-border-hi' />
-            </div>
-          </div>
+        {depths.map((d) => (
+          <span
+            key={d}
+            className={`${SHEET} ${d === 0 ? FRONT : BACK}`}
+            style={sheetStyle(d)}
+          >
+            {covers[d] && (
+              <img
+                src={covers[d]}
+                alt=''
+                loading='lazy'
+                decoding='async'
+                draggable={false}
+                className='block size-full object-cover'
+              />
+            )}
+          </span>
+        ))}
+      </span>
+      <div className='flex flex-col items-start justify-center w-full'>
+        <span className='font-medium line-clamp-1 text-sm'>
+          {card.collectionName}
+        </span>
+        <div className='flex items-center gap-1'>
+          <span className='text-dim text-xs font-medium'>{count}</span>
         </div>
       </div>
     </div>

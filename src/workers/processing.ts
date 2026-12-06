@@ -8,16 +8,13 @@ import {
   Console,
   Data,
   DateTime,
-  Duration,
   Effect,
   Layer,
   Match,
   Queue,
-  Schedule,
   Stream,
 } from 'effect';
 import { ArchiveService } from '@/shared/core/services/archive-service';
-import { Indexer } from '@/shared/services';
 import db from '@/shared/storage';
 import { parseFileNameFromPath } from '@/shared/utils';
 
@@ -31,7 +28,6 @@ class FileProcessingError extends Data.TaggedError('FileProcessingError')<{
 
 const processFile = Effect.fn(function* (file: DiscoveredFile, taskId: string) {
   const A = yield* ArchiveService;
-  const index = yield* Indexer;
   const progress = yield* ProgressChannel;
   const parsePath = file.path;
 
@@ -94,7 +90,6 @@ const processFile = Effect.fn(function* (file: DiscoveredFile, taskId: string) {
     timestamp: getTimestamp(),
   });
   yield* Effect.logInfo('Processing complete');
-  yield* index.append(file.path);
 });
 
 const QUEUE_CAPACITY = 256;
@@ -105,11 +100,6 @@ const program = Effect.gen(function* () {
   const progress = yield* ProgressChannel;
   const taskId = crypto.randomUUID();
   const queue = yield* Queue.bounded<DiscoveredFile>(QUEUE_CAPACITY);
-  const indexer = yield* Indexer;
-
-  // run the first save then load the empty index, this ensures the index file exists
-  yield* indexer.save;
-  yield* indexer.loadIndex;
 
   yield* progress.publish({
     kind: 'extracting',
@@ -143,19 +133,12 @@ const program = Effect.gen(function* () {
     ),
     Stream.runDrain,
   );
-
-  yield* Effect.forkScoped(indexer.save).pipe(
-    Effect.repeat({
-      schedule: Schedule.fixed(Duration.seconds(50)),
-    }),
-  );
 });
 
 const MainLayer = Layer.mergeAll(
   DiscoveryChannel.Default,
   ArchiveService.Default,
   ProgressChannel.Default,
-  Indexer.Default,
 );
 
 program.pipe(Effect.provide(MainLayer), Effect.scoped, NodeRuntime.runMain);

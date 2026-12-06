@@ -5,7 +5,6 @@ import { Console, Effect } from 'effect';
 import { dialog } from 'electron';
 import z from 'zod';
 import { publicProcedure, router } from '@/trpc';
-import { ComicVineService } from '../core/services/metadata-service';
 // @ts-expect-error: https://v3.vitejs.dev/guide/features.html#import-with-query-suffixes;
 import deletionWorker from '../core/workers/deletion?nodeWorker';
 import { issues as issuesSchema } from '../schema';
@@ -121,21 +120,6 @@ const issueRouter = router({
           ),
           Effect.runPromise,
         ),
-    ),
-  fetchMetadata: publicProcedure
-    .input(z.object({ issueName: z.string() }))
-    .mutation(
-      async ({ input }) =>
-        await Effect.gen(function* () {
-          const vine = yield* ComicVineService;
-
-          const cleaned = input.issueName.replace(/\s*\(.*?\)/g, '').trim();
-
-          yield* Effect.logInfo({ input, cleaned });
-          const data = yield* vine.findBestMatch(cleaned);
-
-          yield* Effect.log({ data });
-        }).pipe(Effect.provide(ComicVineService.Default), Effect.runPromise),
     ),
 });
 

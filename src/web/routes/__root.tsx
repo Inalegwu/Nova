@@ -12,11 +12,13 @@ export const Route = createRootRoute({
     const routerState = useRouterState();
 
     const isFirstLaunch = routerState.location.href === '/first-launch';
+    const isReader = routerState.location.href.includes('/read');
 
-    console.log({ isFirstLaunch });
-
-    // hide the app layout on the first launch screen only
     if (isFirstLaunch) {
+      return <Outlet />;
+    }
+
+    if (isReader) {
       return <Outlet />;
     }
 

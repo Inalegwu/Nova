@@ -16,6 +16,12 @@ declare global {
 
   type Tabs = 'issues' | 'collections';
 
+  export type LibraryState = {
+    roots: Set<string>;
+    addRoot: (dir: string) => void;
+    removeRoot: (dir: string) => void;
+  };
+
   export type GlobalState = {
     colorMode: 'dark' | 'light';
     firstLaunch: boolean;

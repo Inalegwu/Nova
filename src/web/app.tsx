@@ -16,6 +16,16 @@ const router = createRouter({
   notFoundMode: 'fuzzy',
   history: createHashHistory(),
   defaultErrorComponent: (props) => <ErrorComponent {...props} />,
+  scrollRestoration: true,
+  defaultViewTransition: {
+    types: ({ toLocation }) => {
+      const location = toLocation.href.split('/');
+      const isHandlerRoute =
+        location[1] === 'session' || location[1] === 'viewer';
+
+      return [isHandlerRoute ? 'slide-back' : 'slide-forward'];
+    },
+  },
 });
 
 declare module '@tanstack/react-router' {

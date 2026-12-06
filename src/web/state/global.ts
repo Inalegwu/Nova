@@ -1,6 +1,24 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+export const useLibraryState = create<LibraryState>()(
+  persist(
+    (set) => ({
+      roots: new Set(),
+      addRoot: (dir) =>
+        set((prev) => ({ ...prev, roots: prev.roots.add(dir) })),
+      removeRoot: (dir) =>
+        set((prev) => ({
+          ...prev,
+          roots: new Set<string>([
+            ...prev.roots.values().filter((v) => v !== dir),
+          ]),
+        })),
+    }),
+    { name: 'library', storage: createJSONStorage(() => localStorage) },
+  ),
+);
+
 export const useGlobalState = create<GlobalState>()(
   persist(
     (set) => ({
@@ -15,7 +33,7 @@ export const useGlobalState = create<GlobalState>()(
           colorMode: state.colorMode === 'dark' ? 'light' : 'dark',
         })),
       updateFirstLaunch: () =>
-        set((state) => ({ ...state, firstLaunch: !state.firstLaunch })),
+        set((state) => ({ ...state, firstLaunch: false })),
       setAppId: (id) => set((state) => ({ ...state, appId: id })),
       clearAppId: () => set((state) => ({ ...state, appId: null })),
       setLastOpenedTab: (tab) =>

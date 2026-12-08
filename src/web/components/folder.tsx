@@ -1,10 +1,8 @@
-import { useRouter } from '@tanstack/react-router';
 import type { CSSProperties } from 'react';
 
 type Props = {
-  card: Partial<Collection> & {
-    issues: Array<Partial<Issue>>;
-  };
+  card: FolderCard;
+  onOpen?: () => void;
 };
 
 const CARD_SIZE = { width: 241.5, height: 390 };
@@ -37,31 +35,16 @@ const sheetStyle = (d: number): CSSProperties => ({
   filter: `brightness(${1 - d * DIM})`,
 });
 
-export default function FolderStack({ card }: Props) {
-  const nav = useRouter();
-  const covers = card.issues.map((issue) => issue.thumbnailUrl ?? '');
+export default function FolderStack({ card, onOpen }: Props) {
+  const covers = card.coverKeys;
   const layers = Math.min(MAX_LAYERS, Math.max(MIN_LAYERS, covers.length));
   // Back to front, so the DOM order is also the paint order.
   const depths = Array.from({ length: layers }, (_, i) => layers - 1 - i);
 
-  console.log({ covers });
-
-  const count =
-    card.issues.length === 1 ? '1 comic' : `${card.issues.length} comics`;
+  const count = card.bookCount === 1 ? '1 comic' : `${card.bookCount} comics`;
 
   return (
-    <div
-      onClick={() =>
-        nav.navigate({
-          to: '/$collectionId',
-          params: {
-            collectionId: card.id!,
-          },
-        })
-      }
-      style={CARD_SIZE}
-      className={ROOT}
-    >
+    <div onClick={onOpen} style={CARD_SIZE} className={ROOT}>
       <span
         aria-hidden='true'
         className='relative w-full shrink-0 aspect-2/3 transition group-active:scale-[0.99] motion-reduce:transition-none'
@@ -86,11 +69,14 @@ export default function FolderStack({ card }: Props) {
         ))}
       </span>
       <div className='flex flex-col items-start justify-center w-full'>
-        <span className='font-medium line-clamp-1 text-sm'>
-          {card.collectionName}
-        </span>
+        <span className='font-medium line-clamp-1 text-sm'>{card.name}</span>
         <div className='flex items-center gap-1'>
           <span className='text-dim text-xs font-medium'>{count}</span>
+          {card.sources > 1 && (
+            <span className='text-xs font-medium text-muted'>
+              {card.sources} sources
+            </span>
+          )}
         </div>
       </div>
     </div>

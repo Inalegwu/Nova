@@ -1,16 +1,3 @@
-import type * as Schema from 'effect/Schema';
-import type React from 'react';
-import type z from 'zod';
-import type {
-  ComicCache,
-  cacheWorkerSchema,
-  deletionWorkerSchema,
-  dumpFileSchema,
-  dumpSchema,
-  MetadataSchema,
-} from '@/shared/validations';
-import type { collections, issues } from './schema';
-
 declare global {
   type Direction = 'horizontal' | 'vertical';
 
@@ -47,44 +34,40 @@ declare global {
     setReaderDirection: (direction: Direction) => void;
   };
 
-  export type Issue = Omit<
-    typeof issues.$inferSelect,
-    'dateCreated' | 'dateUpdated'
-  > & {
-    dateCreated: string;
-    dateUpdated: string;
-  };
+  // Pure types shared by the main process and the renderer. No imports, so it is
+  // safe to import from either side.
 
-  export type Collection = Omit<
-    typeof collections.$inferSelect,
-    'dateCreated' | 'dateUpdated'
-  > & {
-    dateCreated: string;
-    dateUpdated: string;
-  };
+  /** "all" merges every root; "root" shows a single root on its own. */
+  export type Scope = { kind: 'all' } | { kind: 'root'; rootPath: string };
 
-  // allow for a simple message and sub-message
-  // view for some of the welcome pages but also
-  // allow for more complex views to be rendered
-  // within the welcome message
-  export type WelcomeMessage = {
-    id: number;
-    title: string;
-    subtitle?: string;
-    render?: () => React.ReactNode;
-  };
+  export type Crumb = { dirKey: string; name: string };
 
-  export type Extractor = {
+  export type FolderCard = {
+    dirKey: string;
     name: string;
-    isDir: boolean;
-    data: ArrayBufferLike | undefined;
-    isFirst: boolean;
+    /** How many roots contribute to this folder (always 1 in a root view). */
+    sources: number;
+    /** Comics anywhere beneath the folder, subfolders included. */
+    bookCount: number;
+    /** Up to three covers from the subtree, front of the stack first. */
+    coverKeys: string[];
+    /** The front cover, for UIs that only want one. */
+    coverKey: string | null;
   };
 
-  export type DeletionSchema = z.infer<typeof deletionWorkerSchema>;
-  export type CacheWorkerSchema = z.infer<typeof cacheWorkerSchema>;
-  export type Metadata = Schema.Schema.Type<typeof MetadataSchema>;
-  export type DumpFileSchema = Schema.Schema.Type<typeof dumpFileSchema>;
-  export type DumpSchema = Schema.Schema.Type<typeof dumpSchema>;
-  export type ComicCacheSchema = Schema.Schema.Type<typeof ComicCache>;
+  export type ScanSummary = { upserted: number; removed: number };
+
+  /**
+   * `active` counts scans that are queued or running, so it stays above zero
+   * between roots. `root` and `found` describe the scan running now. `version`
+   * increases every time a root finishes scanning: watch it to refresh queries.
+   */
+  export type ScanState = {
+    active: number;
+    root: string | null;
+    found: number;
+    version: number;
+  };
 }
+
+export {};

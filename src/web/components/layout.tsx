@@ -7,7 +7,6 @@ import type React from 'react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import t from '@/shared/config';
-import { useInterval } from '../hooks';
 import { useGlobalState, useLibraryState } from '../state/global';
 import { Icon } from './atoms';
 import AppSettings from './menus/app-settings';
@@ -23,12 +22,6 @@ export default function Layout({ children }: LayoutProps) {
   const { mutate: maximize } = t.window.maximize.useMutation();
   const { mutate: close } = t.window.closeWindow.useMutation();
 
-  t.taskProgress.useSubscription(undefined, {
-    onData: (d) => {
-      console.log(d);
-    },
-  });
-
   const colorMode = useGlobalState((s) => s.colorMode);
   const isFirstLaunch = useGlobalState((s) => s.firstLaunch);
   const libraries = pipe(
@@ -36,7 +29,14 @@ export default function Layout({ children }: LayoutProps) {
     Array.fromIterable,
   );
 
+  const [state, setState] = useState<ScanState | null>(null);
   const [sidebar, setSidebar] = useState(true);
+
+  t.library.state.useSubscription(undefined, {
+    onData: setState,
+  });
+
+  console.log({ state });
 
   useEffect(() => {
     if (colorMode === 'light') {
@@ -52,16 +52,16 @@ export default function Layout({ children }: LayoutProps) {
   }, []);
 
   useEffect(() => {
+    if (state?.version !== undefined) utils.library.contents.invalidate();
+  }, [state?.version]);
+
+  useEffect(() => {
     if (isFirstLaunch) {
       router.navigate({
         to: '/first-launch',
       });
     }
   }, []);
-
-  useInterval(() => {
-    utils.library.getLibrary.invalidate();
-  }, 10_000);
 
   return (
     <div className='w-full h-screen flex overflow-hidden'>

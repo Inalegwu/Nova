@@ -15,8 +15,8 @@ export default defineConfig({
         entry: {
           main: 'src/main.ts',
           'workers/watcher': 'src/workers/watcher.ts',
-          'workers/processing': 'src/workers/processing.ts',
           'workers/executor': 'src/workers/executor.ts',
+          'workers/hades': 'src/workers/hades.ts',
         },
       },
     },

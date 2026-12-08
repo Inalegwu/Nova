@@ -1,11 +1,16 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { app, BrowserWindow, screen } from 'electron';
+import { app, BrowserWindow, net, protocol, screen } from 'electron';
 import { createIPCHandler } from 'trpc-electron/main';
 import { createContext } from '@/shared/context';
 import { appRouter } from '@/shared/routers/_app';
 import './workers/executor';
+import { pathToFileURL } from 'node:url';
+import { Effect, Fiber } from 'effect';
+import { libraryRT } from './shared/core/library';
+import { Scanner } from './shared/core/scanner';
+import { useGlobalState } from './web/state';
 
 app.setName('Nova');
 
@@ -29,6 +34,13 @@ if (process.defaultApp) {
   app.setAsDefaultProtocolClient('nova');
 }
 
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'cover',
+    privileges: { standard: true, secure: true, supportFetchAPI: true },
+  },
+]);
+
 const createWindow = () => {
   const instanceLock = app.requestSingleInstanceLock();
 
@@ -46,8 +58,8 @@ const createWindow = () => {
     show: false,
     width: width - 25,
     height: height - 25,
-    minWidth: width - 25,
-    minHeight: height - 25,
+    minWidth: width - 40,
+    minHeight: height - 40,
     webPreferences: {
       sandbox: false,
       preload: path.join(__dirname, '../preload/preload.js'),
@@ -90,7 +102,26 @@ const createWindow = () => {
   // mainWindow.webContents.openDevTools({ mode: 'bottom' });
 };
 
-app.whenReady().then(() => createWindow());
+app.whenReady().then(() => {
+  createWindow();
+  const loop = libraryRT.runFork(
+    Effect.flatMap(Scanner, (s) =>
+      s.autoScan(
+        Effect.succeed([useGlobalState.getState().sourceDirectory!]),
+        '15 minutes',
+      ),
+    ),
+  );
+
+  const dir = path.join(app.getPath('userData'), 'covers');
+  protocol.handle('cover', (request) => {
+    const key = decodeURIComponent(new URL(request.url).pathname.slice(1));
+    if (!/^[\w-]+$/.test(key)) return new Response('bad key', { status: 400 }); // blocks path traversal
+    return net.fetch(pathToFileURL(path.join(dir, `${key}.jpg`)).toString());
+  });
+
+  app.on('before-quit', () => libraryRT.runFork(Fiber.interrupt(loop)));
+});
 
 app.once('window-all-closed', () => {
   app.quit();

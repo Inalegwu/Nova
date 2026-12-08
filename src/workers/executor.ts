@@ -28,7 +28,7 @@ const workerFile = (name: string) => path.join(workersDir, `${name}.js`);
 
 const WORKERS: ManagedWorker[] = [
   { name: 'horus', path: workerFile('watcher') },
-  { name: 'anubis', path: workerFile('processing') },
+  { name: 'hades', path: workerFile('hades') },
 ];
 
 const runWorker = (worker: ManagedWorker) =>
@@ -36,6 +36,7 @@ const runWorker = (worker: ManagedWorker) =>
     const thread = new Worker(worker.path);
 
     thread.on('error', (cause) => {
+      console.log({ cause });
       resume(Effect.fail(new WorkerCrashedError({ name: worker.name, cause })));
     });
 

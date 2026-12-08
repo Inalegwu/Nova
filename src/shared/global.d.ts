@@ -16,9 +16,14 @@ declare global {
 
   type Tabs = 'issues' | 'collections';
 
+  type Library = {
+    name: string;
+    root: string;
+  };
+
   export type LibraryState = {
-    roots: Set<string>;
-    addRoot: (dir: string) => void;
+    roots: Set<Library>;
+    addRoot: (name: string, dir: string) => void;
     removeRoot: (dir: string) => void;
   };
 

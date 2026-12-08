@@ -1,13 +1,14 @@
 import { Menu } from '@base-ui/react/menu';
 import { Settings } from '@solar-icons/react';
 import { useRouter } from '@tanstack/react-router';
+import { Array, pipe } from 'effect';
 import { motion } from 'motion/react';
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import t from '@/shared/config';
 import { useInterval } from '../hooks';
-import { useGlobalState } from '../state/global';
+import { useGlobalState, useLibraryState } from '../state/global';
 import { Icon } from './atoms';
 import AppSettings from './menus/app-settings';
 
@@ -30,6 +31,10 @@ export default function Layout({ children }: LayoutProps) {
 
   const colorMode = useGlobalState((s) => s.colorMode);
   const isFirstLaunch = useGlobalState((s) => s.firstLaunch);
+  const libraries = pipe(
+    useLibraryState((s) => s.roots),
+    Array.fromIterable,
+  );
 
   const [sidebar, setSidebar] = useState(true);
 
@@ -84,7 +89,18 @@ export default function Layout({ children }: LayoutProps) {
             <Icon name='X' size={14} weight='bold' />
           </button>
         </div>
-        <div className='w-full h-[92%] flex-1 p-2'>content</div>
+        <div className='w-full h-[92%] flex-1'>
+          <div className='flex flex-col py-2 items-start'>
+            <span className='w-full px-2 mb-2 text-start font-medium'>
+              Libraries
+            </span>
+            {libraries.map((library) => (
+              <span className='w-full px-4 text-ui py-1.25 hover:bg-dim/10 flex items-center cursor-pointer justify-between outline-none'>
+                {library.name}
+              </span>
+            ))}
+          </div>
+        </div>
         <div className='w-full flex items-center justify-start px-2 py-1'>
           <SettingsMenu />
         </div>

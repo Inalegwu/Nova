@@ -5,13 +5,16 @@ export const useLibraryState = create<LibraryState>()(
   persist(
     (set) => ({
       roots: new Set(),
-      addRoot: (dir) =>
-        set((prev) => ({ ...prev, roots: prev.roots.add(dir) })),
+      addRoot: (name, dir) =>
+        set((prev) => ({
+          ...prev,
+          roots: prev.roots.add({ root: dir, name }),
+        })),
       removeRoot: (dir) =>
         set((prev) => ({
           ...prev,
-          roots: new Set<string>([
-            ...prev.roots.values().filter((v) => v !== dir),
+          roots: new Set<Library>([
+            ...prev.roots.values().filter((v) => v.root !== dir),
           ]),
         })),
     }),

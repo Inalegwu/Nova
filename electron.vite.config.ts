@@ -17,6 +17,7 @@ export default defineConfig({
           'workers/watcher': 'src/workers/watcher.ts',
           'workers/executor': 'src/workers/executor.ts',
           'workers/hades': 'src/workers/hades.ts',
+          'workers/covers': 'src/workers/covers.ts',
         },
       },
     },

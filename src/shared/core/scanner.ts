@@ -344,6 +344,11 @@ export class Scanner extends Effect.Service<Scanner>()('library/Scanner', {
         Effect.asVoid,
       );
 
-    return { scan, scanAll, autoScan, state } as const;
+    const bumpVersion = SubscriptionRef.update(state, (s) => ({
+      ...s,
+      version: s.version + 1,
+    }));
+
+    return { scan, scanAll, autoScan, bumpVersion, state } as const;
   }),
 }) {}

@@ -3,7 +3,7 @@ import { Settings } from '@solar-icons/react';
 import { useRouter } from '@tanstack/react-router';
 import { motion } from 'motion/react';
 import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import t from '@/shared/config';
 import { useGlobalState, useLibraryState } from '../state/global';
@@ -14,8 +14,26 @@ type LayoutProps = {
   children?: React.ReactNode;
 };
 
-export default function Layout({ children }: LayoutProps) {
+function ScanObserver() {
   const utils = t.useUtils();
+  const lastVersionRef = useRef<number | undefined>(undefined);
+
+  t.library.state.useSubscription(undefined, {
+    onData: (next) => {
+      if (
+        next?.version !== undefined &&
+        next.version !== lastVersionRef.current
+      ) {
+        lastVersionRef.current = next.version;
+        utils.library.contents.invalidate();
+      }
+    },
+  });
+
+  return null;
+}
+
+export default function Layout({ children }: LayoutProps) {
   const router = useRouter();
 
   const { mutate: maximize } = t.window.maximize.useMutation();
@@ -25,14 +43,7 @@ export default function Layout({ children }: LayoutProps) {
   const isFirstLaunch = useGlobalState((s) => s.firstLaunch);
   const libraries = useLibraryState((s) => s.roots);
 
-  const [state, setState] = useState<ScanState | null>(null);
   const [sidebar, setSidebar] = useState(true);
-
-  t.library.state.useSubscription(undefined, {
-    onData: setState,
-  });
-
-  console.log({ state });
 
   useEffect(() => {
     if (colorMode === 'light') {
@@ -44,12 +55,7 @@ export default function Layout({ children }: LayoutProps) {
 
   useEffect(() => {
     toast.dismiss();
-    utils.invalidate();
   }, []);
-
-  useEffect(() => {
-    if (state?.version !== undefined) utils.library.contents.invalidate();
-  }, [state?.version]);
 
   useEffect(() => {
     if (isFirstLaunch) {
@@ -61,6 +67,7 @@ export default function Layout({ children }: LayoutProps) {
 
   return (
     <div className='w-full h-screen flex overflow-hidden transition'>
+      <ScanObserver />
       <motion.aside
         animate={{
           width: sidebar ? '19%' : 0,
@@ -72,12 +79,7 @@ export default function Layout({ children }: LayoutProps) {
           damping: 30,
           restDelta: 0.5,
           restSpeed: 2,
-          layout: {
-            duration: 0.35,
-            ease: [0.22, 1, 0.36, 1],
-          },
         }}
-        layout
         className='h-full border-r shrink-0 overflow-hidden bg-panel'
       >
         <div className='w-full flex items-center justify-start px-2 py-1'>

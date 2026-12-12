@@ -63,6 +63,7 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-error-boundary": "^6.1.5",
+    "sharp": "^0.35.6",
     "sonner": "^2.0.8",
     "sort-by": "^1.2.0",
     "tailwindcss": "^4.3.3",

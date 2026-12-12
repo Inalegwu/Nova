@@ -3,6 +3,8 @@ import { Worker } from 'node:worker_threads';
 import { NodeRuntime } from '@effect/platform-node';
 import { Console, Data, Effect, Fiber, Schedule } from 'effect';
 import { app } from 'electron';
+import { libraryRT } from '@/shared/core/library';
+import { Scanner } from '@/shared/core/scanner';
 
 class WorkerCrashedError extends Data.TaggedError('WorkerCrashedError')<{
   readonly name: string;
@@ -34,6 +36,12 @@ const WORKERS: ManagedWorker[] = [
 const runWorker = (worker: ManagedWorker) =>
   Effect.async<void, WorkerCrashedError>((resume) => {
     const thread = new Worker(worker.path);
+
+    thread.on('message', (msg: { type?: string }) => {
+      if (worker.name === 'hades' && msg?.type === 'library-updated') {
+        libraryRT.runFork(Effect.flatMap(Scanner, (s) => s.bumpVersion));
+      }
+    });
 
     thread.on('error', (cause) => {
       console.log({ cause });

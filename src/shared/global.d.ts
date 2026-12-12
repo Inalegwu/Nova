@@ -44,7 +44,7 @@ declare global {
    * A book whose cover represents a folder. Resolve it with whatever you use to
    * show a Book's cover; the library code never looks at cover data itself.
    */
-  export type CardCover = { id: number; path: string };
+  export type CardCover = { id: number; path: string; coverKey: string | null };
 
   export type FolderCard = {
     dirKey: string;

@@ -23,6 +23,8 @@ export const queryClient = new QueryClient({
   },
 });
 
+export const CACHE_BUSTER = '2';
+
 export const persister = createAsyncStoragePersister({
   storage: window.localStorage,
   throttleTime: 10_000,

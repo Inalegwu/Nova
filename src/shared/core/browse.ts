@@ -17,7 +17,7 @@ type CardRow = {
   name: string;
   sources: number;
   book_count: number;
-  covers: string | null; // JSON: [{"id":1,"path":"..."}]
+  covers: string | null; // JSON: [{"id":1,"path":"...","coverKey":null}]
 };
 
 // Aliased, because the card query correlates subqueries on the folder row and
@@ -73,8 +73,8 @@ export class Browse extends Effect.Service<Browse>()('library/Browse', {
               min(${f.name}) AS name,
               count(DISTINCT ${f.rootPath}) AS sources,
               (SELECT count(*) FROM ${books} AS b WHERE ${bookRoot} AND ${underFolder}) AS book_count,
-              (SELECT json_group_array(json_object('id', cover_id, 'path', cover_path)) FROM (
-                 SELECT ${b.id} AS cover_id, ${b.path} AS cover_path FROM ${books} AS b
+              (SELECT json_group_array(json_object('id', cover_id, 'path', cover_path, 'coverKey', cover_key)) FROM (
+                 SELECT ${b.id} AS cover_id, ${b.path} AS cover_path, ${b.coverKey} AS cover_key FROM ${books} AS b
                  WHERE ${bookRoot} AND ${underFolder}
                  ORDER BY ${b.dirKey}, ${b.sortKey} LIMIT 3)) AS covers
             FROM ${folders} AS f

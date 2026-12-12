@@ -5,7 +5,12 @@ import {
 } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import ReactDOM from 'react-dom/client';
-import t, { persister, queryClient, trpcClient } from '@/shared/config';
+import t, {
+  CACHE_BUSTER,
+  persister,
+  queryClient,
+  trpcClient,
+} from '@/shared/config';
 import './app.css';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import ErrorComponent from './components/error';
@@ -43,7 +48,8 @@ if (!rootElement?.innerHTML) {
     <StrictMode>
       <t.Provider client={trpcClient} queryClient={queryClient}>
         <PersistQueryClientProvider
-          persistOptions={{ persister }}
+          persistOptions={{ persister, buster: CACHE_BUSTER }}
+          onSuccess={() => queryClient.invalidateQueries()}
           client={queryClient}
         >
           <RouterProvider defaultViewTransition router={router} />

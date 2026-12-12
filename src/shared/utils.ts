@@ -153,3 +153,11 @@ export const chunk = <T>(arr: T[], size: number): T[][] =>
   Array.from({ length: Math.ceil(arr.length / size) }, (_, i) =>
     arr.slice(i * size, i * size + size),
   );
+
+export const getBookCoverUrl = (
+  id: number,
+  coverKey?: string | null,
+): string =>
+  coverKey
+    ? `cover://key/${encodeURIComponent(coverKey)}`
+    : `cover://book/${id}`;

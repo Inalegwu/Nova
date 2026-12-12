@@ -4,6 +4,7 @@ import { migrate } from 'drizzle-orm/libsql/migrator';
 import { Layer, ManagedRuntime, pipe } from 'effect';
 import * as schema from '../schema';
 import { Browse } from './browse';
+import { Covers } from './covers';
 import { DbLive } from './db';
 import { Roots } from './roots';
 import { Scanner } from './scanner';
@@ -20,9 +21,12 @@ export const db = pipe(
 );
 
 export const libraryRT = ManagedRuntime.make(
-  Layer.mergeAll(Scanner.Default, Browse.Default, Roots.Default).pipe(
-    Layer.provide(DbLive(db)),
-  ),
+  Layer.mergeAll(
+    Scanner.Default,
+    Browse.Default,
+    Roots.Default,
+    Covers.Default,
+  ).pipe(Layer.provide(DbLive(db))),
 );
 
 export const migrateDb = () => migrate(db, { migrationsFolder: 'drizzle' });

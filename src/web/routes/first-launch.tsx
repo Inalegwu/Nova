@@ -3,7 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { capitalize } from 'effect/String';
 import { memo, useEffect } from 'react';
 import t from '@/shared/config';
-import { useGlobalState } from '../state/global';
+import { useGlobalState, useLibraryState } from '../state/global';
 
 export const Route = createFileRoute('/first-launch')({
   component: memo(Component),
@@ -13,16 +13,15 @@ export const Route = createFileRoute('/first-launch')({
 function Component() {
   const toggleColorMode = useGlobalState((s) => s.toggleColorMode);
   const colorMode = useGlobalState((s) => s.colorMode);
-  const sourceDirectory = useGlobalState((s) => s.sourceDirectory);
-  const setSourceDirectory = useGlobalState((s) => s.setSourceDir);
+  const roots = useLibraryState((s) => s.roots);
+  const addRoot = useLibraryState((s) => s.addRoot);
   const updateFirstLaunchStatus = useGlobalState((s) => s.updateFirstLaunch);
 
   const { mutate, isPending } = t.pickSourceDirectory.useMutation({
     onSuccess: (d) => {
       // no need to set it to null again
       if (d.path === null) return;
-      console.log(d);
-      setSourceDirectory(d.path);
+      addRoot(d.name ?? 'Library', d.path);
     },
   });
 
@@ -74,7 +73,9 @@ function Component() {
             onClick={() => mutate()}
             className='text-xs bg-panel rounded-lg shadow font-medium border px-6 py-1.25'
           >
-            {sourceDirectory === null ? 'Choose a folder' : sourceDirectory}
+            {roots.length === 0
+              ? 'Choose a folder'
+              : (roots.at(-1)?.root ?? 'Choose a folder')}
           </button>
         </div>
         <div className='w-full h-full p-3 flex flex-col gap-7 items-center justify-center'>

@@ -17,7 +17,7 @@ type CardRow = {
   name: string;
   sources: number;
   book_count: number;
-  cover_keys: string | null;
+  covers: string | null; // JSON: [{"id":1,"path":"..."}]
 };
 
 // Aliased, because the card query correlates subqueries on the folder row and
@@ -73,10 +73,10 @@ export class Browse extends Effect.Service<Browse>()('library/Browse', {
               min(${f.name}) AS name,
               count(DISTINCT ${f.rootPath}) AS sources,
               (SELECT count(*) FROM ${books} AS b WHERE ${bookRoot} AND ${underFolder}) AS book_count,
-              (SELECT group_concat(cover_key, ',') FROM (
-                 SELECT ${b.coverKey} AS cover_key FROM ${books} AS b
-                 WHERE ${bookRoot} AND ${b.coverKey} IS NOT NULL AND ${underFolder}
-                 ORDER BY ${b.dirKey}, ${b.sortKey} LIMIT 3)) AS cover_keys
+              (SELECT json_group_array(json_object('id', cover_id, 'path', cover_path)) FROM (
+                 SELECT ${b.id} AS cover_id, ${b.path} AS cover_path FROM ${books} AS b
+                 WHERE ${bookRoot} AND ${underFolder}
+                 ORDER BY ${b.dirKey}, ${b.sortKey} LIMIT 3)) AS covers
             FROM ${folders} AS f
             WHERE ${f.parentKey} = ${parentKey} AND ${folderRoot}
             GROUP BY ${f.dirKey}
@@ -85,18 +85,15 @@ export class Browse extends Effect.Service<Browse>()('library/Browse', {
         )
         .pipe(
           Effect.map((rows) =>
-            rows.map((r): FolderCard => {
-              // Cover keys must not contain a comma, or this split breaks.
-              const coverKeys = r.cover_keys ? r.cover_keys.split(',') : [];
-              return {
+            rows.map(
+              (r): FolderCard => ({
                 dirKey: r.dir_key,
                 name: r.name,
                 sources: Number(r.sources),
                 bookCount: Number(r.book_count),
-                coverKeys,
-                coverKey: coverKeys[0] ?? null,
-              };
-            }),
+                covers: r.covers ? (JSON.parse(r.covers) as CardCover[]) : [],
+              }),
+            ),
           ),
         );
     };

@@ -36,7 +36,7 @@ const sheetStyle = (d: number): CSSProperties => ({
 });
 
 export default function FolderStack({ card, onOpen }: Props) {
-  const covers = card.coverKeys;
+  const covers = card.covers;
   const layers = Math.min(MAX_LAYERS, Math.max(MIN_LAYERS, covers.length));
   // Back to front, so the DOM order is also the paint order.
   const depths = Array.from({ length: layers }, (_, i) => layers - 1 - i);
@@ -57,7 +57,7 @@ export default function FolderStack({ card, onOpen }: Props) {
           >
             {covers[d] && (
               <img
-                src={covers[d]}
+                src={covers[d].path}
                 alt=''
                 loading='lazy'
                 decoding='async'

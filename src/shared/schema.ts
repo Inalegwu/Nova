@@ -81,5 +81,12 @@ export const folders = sqliteTable(
   ],
 );
 
+export const libraryRoots = sqliteTable('library_roots', {
+  rootPath: text('root_path').primaryKey(),
+  name: text('name').notNull(),
+  addedAt: integer('added_at').notNull().default(sql`(unixepoch() * 1000)`),
+});
+
 export type Book = typeof books.$inferSelect;
 export type Folder = typeof folders.$inferSelect;
+export type LibraryRoot = typeof libraryRoots.$inferSelect;

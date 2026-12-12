@@ -338,6 +338,7 @@ export class Scanner extends Effect.Service<Scanner>()('library/Scanner', {
     ) =>
       roots.pipe(
         Effect.flatMap(scanAll),
+        Effect.tap(Effect.log),
         Effect.catchAll((e) => Effect.logWarning('auto scan failed', e)),
         Effect.repeat(Schedule.spaced(every)),
         Effect.asVoid,

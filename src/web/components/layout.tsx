@@ -1,7 +1,6 @@
 import { Menu } from '@base-ui/react/menu';
 import { Settings } from '@solar-icons/react';
 import { useRouter } from '@tanstack/react-router';
-import { Array, pipe } from 'effect';
 import { motion } from 'motion/react';
 import type React from 'react';
 import { useEffect, useState } from 'react';
@@ -24,10 +23,7 @@ export default function Layout({ children }: LayoutProps) {
 
   const colorMode = useGlobalState((s) => s.colorMode);
   const isFirstLaunch = useGlobalState((s) => s.firstLaunch);
-  const libraries = pipe(
-    useLibraryState((s) => s.roots),
-    Array.fromIterable,
-  );
+  const libraries = useLibraryState((s) => s.roots);
 
   const [state, setState] = useState<ScanState | null>(null);
   const [sidebar, setSidebar] = useState(true);
@@ -64,7 +60,7 @@ export default function Layout({ children }: LayoutProps) {
   }, []);
 
   return (
-    <div className='w-full h-screen flex overflow-hidden'>
+    <div className='w-full h-screen flex overflow-hidden transition'>
       <motion.aside
         animate={{
           width: sidebar ? '19%' : 0,
@@ -95,10 +91,18 @@ export default function Layout({ children }: LayoutProps) {
               Libraries
             </span>
             {libraries.map((library) => (
-              <span className='w-full px-4 text-ui py-1.25 hover:bg-dim/10 flex items-center cursor-pointer justify-between outline-none'>
+              <span
+                key={library.root}
+                className='w-full px-4 text-ui py-1.25 hover:bg-dim/10 flex items-center cursor-pointer justify-between outline-none'
+              >
                 {library.name}
               </span>
             ))}
+          </div>
+          <div className='flex flex-col py-2 items-start'>
+            <span className='w-full px-2 mb-2 text-start font-medium'>
+              Favourites
+            </span>
           </div>
         </div>
         <div className='w-full flex items-center justify-start px-2 py-1'>

@@ -4,6 +4,7 @@ import { publicProcedure, router } from '@/trpc';
 import { Browse } from '../core/browse';
 import { libraryRT } from '../core/library';
 import { observe } from '../core/observe';
+import { Roots } from '../core/roots';
 import { Scanner } from '../core/scanner';
 
 const scopeSchema = z.discriminatedUnion('kind', [
@@ -29,6 +30,28 @@ export const libraryRouter = router({
     .mutation(({ input }) =>
       libraryRT.runPromise(Effect.flatMap(Scanner, (s) => s.scan(input.root))),
     ),
+  syncRoots: publicProcedure
+    .input(
+      z.object({
+        roots: z.array(
+          z.object({
+            name: z.string(),
+            root: z.string(),
+          }),
+        ),
+      }),
+    )
+    .mutation(async ({ input }) => {
+      const { added, removed } = await libraryRT.runPromise(
+        Effect.flatMap(Roots, (r) => r.sync(input.roots)),
+      );
+
+      if (added.length > 0) {
+        libraryRT.runFork(Effect.flatMap(Scanner, (s) => s.scanAll(added)));
+      }
+
+      return { added, removed };
+    }),
   state: publicProcedure.subscription(async function* ({ signal }) {
     const changes = await libraryRT.runPromise(
       Effect.map(Scanner, (s) => s.state.changes),

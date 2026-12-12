@@ -1,8 +1,19 @@
 import { DiscoveryChannel } from '@channels';
 import { FileSystem, Path } from '@effect/platform';
 import { NodeContext, NodeRuntime } from '@effect/platform-node';
-import { Console, Data, Effect, Layer, Option, Stream } from 'effect';
-import { useGlobalState } from '@/web/state/global';
+import {
+  Console,
+  Data,
+  Effect,
+  Fiber,
+  Layer,
+  Option,
+  Schedule,
+  Stream,
+} from 'effect';
+import { DbLive } from '@/shared/core/db';
+import { db } from '@/shared/core/library';
+import { Roots } from '@/shared/core/roots';
 
 class WatchSetupError extends Data.TaggedError('WatchSetupError')<{
   readonly path: string;
@@ -115,18 +126,58 @@ class FileWatcherService extends Effect.Service<FileWatcherService>()(
 
 const program = Effect.gen(function* () {
   const watcher = yield* FileWatcherService;
+  const roots = yield* Roots;
+  const scope = yield* Effect.scope;
 
-  const sourceDir = useGlobalState.getState().sourceDirectory;
+  const active = new Map<string, Fiber.RuntimeFiber<void, never>>();
 
-  const source = sourceDir ?? process.env.source_dir!;
+  const reconcile = Effect.gen(function* () {
+    const paths = yield* roots
+      .listPaths()
+      .pipe(
+        Effect.catchAll((error) =>
+          Console.error('failed to load watched roots', error).pipe(
+            Effect.as([] as string[]),
+          ),
+        ),
+      );
+    const desired = new Set(paths);
 
-  yield* watcher.watch(source);
+    for (const [dir, fiber] of active) {
+      if (!desired.has(dir)) {
+        active.delete(dir);
+        yield* Fiber.interrupt(fiber);
+      }
+    }
+
+    for (const dir of desired) {
+      if (active.has(dir)) continue;
+      let fiber: Fiber.RuntimeFiber<void, never> | undefined;
+      fiber = yield* watcher.watch(dir).pipe(
+        Effect.catchAll((error) =>
+          Console.error(`watch failed for ${dir}`, error.cause),
+        ),
+        Effect.ensuring(
+          Effect.sync(() => {
+            if (fiber && active.get(dir) === fiber) {
+              active.delete(dir);
+            }
+          }),
+        ),
+        Effect.forkIn(scope),
+      );
+      active.set(dir, fiber);
+    }
+  });
+
+  yield* reconcile.pipe(Effect.repeat(Schedule.spaced('10 seconds')));
 });
 
 const MainLayer = Layer.mergeAll(
   FileWatcherService.Default,
   DiscoveryChannel.Default,
+  Roots.Default,
   NodeContext.layer,
-);
+).pipe(Layer.provide(DbLive(db)));
 
 program.pipe(Effect.provide(MainLayer), Effect.scoped, NodeRuntime.runMain);

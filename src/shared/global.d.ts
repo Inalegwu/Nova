@@ -9,7 +9,7 @@ declare global {
   };
 
   export type LibraryState = {
-    roots: Set<Library>;
+    roots: Library[];
     addRoot: (name: string, dir: string) => void;
     removeRoot: (dir: string) => void;
   };
@@ -19,13 +19,11 @@ declare global {
     firstLaunch: boolean;
     appId: string | null;
     lastOpenedTab: Tabs;
-    sourceDirectory: string | null;
     toggleColorMode: () => void;
     updateFirstLaunch: () => void;
     setAppId: (id: string) => void;
     clearAppId: () => void;
     setLastOpenedTab: (tab: Tabs) => void;
-    setSourceDir: (dir: string) => void;
   };
 
   export type ReaderState = {
@@ -42,6 +40,12 @@ declare global {
 
   export type Crumb = { dirKey: string; name: string };
 
+  /**
+   * A book whose cover represents a folder. Resolve it with whatever you use to
+   * show a Book's cover; the library code never looks at cover data itself.
+   */
+  export type CardCover = { id: number; path: string };
+
   export type FolderCard = {
     dirKey: string;
     name: string;
@@ -49,10 +53,12 @@ declare global {
     sources: number;
     /** Comics anywhere beneath the folder, subfolders included. */
     bookCount: number;
-    /** Up to three covers from the subtree, front of the stack first. */
-    coverKeys: string[];
-    /** The front cover, for UIs that only want one. */
-    coverKey: string | null;
+    /**
+     * Up to three books from the folder's subtree, front of the stack first
+     * (sub-folder order, then natural file order). Present whether or not those
+     * books have a stored cover.
+     */
+    covers: CardCover[];
   };
 
   export type ScanSummary = { upserted: number; removed: number };
